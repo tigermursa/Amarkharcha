@@ -28,9 +28,11 @@ const NAV_LINKS: { href: string; label: string; icon: IconType }[] = [
   { href: "/transactions", label: "Transactions", icon: FaListAlt },
   { href: "/income", label: "Income", icon: FaMoneyBillWave }, // 👈 নতুন লিংক
   { href: "/pending", label: "Pending", icon: FaHandHoldingUsd },
-  { href: "/dashboard", label: "Dashboard", icon: FaChartBar },
+
+  { href: "/business", label: "Business", icon: FaBriefcase }, // 👈 নতুন লিংক
   { href: "/categories", label: "Categories", icon: FaTags },
   { href: "/periods", label: "Periods", icon: FaCalendarAlt },
+  { href: "/dashboard", label: "Dashboard", icon: FaChartBar },
 ];
 export default function Navbar() {
   const pathname = usePathname();
