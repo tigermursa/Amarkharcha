@@ -98,7 +98,7 @@ Internal endpoints/shapes are library-generated — **unverified beyond client u
 | DELETE | `/api/businesses/[id]` | — | `{success:true}` / `404` | delete business **+ cascade `deleteMany` profits** | `useDeleteBusinessMutation` |
 | POST | `/api/businesses/[id]/profits` | `{month:"YYYY-MM" (regex), amount≠0}` (`400`); business missing → `404` | `201` profit | insert `{userId,businessId:id,...}` | `useAddProfitMutation` |
 | DELETE | `/api/businesses/[id]/profits/[profitId]` | — | `{success:true}` / `404` | delete by profitId+userId (**business id param ignored**) | `useDeleteProfitMutation` |
-| GET | `/api/reports/business-profits` | — all-time, sorted `month:-1, createdAt:-1` | `{profits:[{month,company,amount}], totalInvestment, totalProfit, generatedAt}` | businesses name/amount + all profits joined by businessId; totals = sums of both collections | raw `fetch` in `BusinessPdfButton` → client PDF (`src/lib/generate-business-pdf.ts`) |
+| GET | `/api/reports/business-profits` | — all-time, sorted `month:-1, createdAt:-1` | `{profits:[{month,company,amount}], totalInvestment, totalProfit, generatedAt}` | businesses name/amount + all profits joined by businessId; totals = sums of both collections | raw `fetch` in `BusinessPdfButton` → client PDF (`src/lib/generate-business-pdf.ts`) shown in preview modal (iframe), downloaded only on Download PDF |
 
 ## Frontend service layer (`src/lib/services/api.ts`)
 
