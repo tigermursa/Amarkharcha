@@ -2,19 +2,20 @@
 "use client";
 
 import { useState } from "react";
+import type { IconType } from "react-icons";
+import * as FaIcons from "react-icons/fa";
+import { toast } from "sonner";
+import { localDateInputValue } from "@/lib/date-input";
+import { CATEGORY_ICONS, UNITS } from "@/lib/default-categories";
 import {
-  useAddTransactionMutation,
   useAddCategoryMutation,
+  useAddTransactionMutation,
   useGetCategoriesQuery,
   useGetPeriodsQuery,
 } from "@/lib/services/api";
-import { CATEGORY_ICONS, UNITS } from "@/lib/default-categories";
-import * as FaIcons from "react-icons/fa";
-import type { IconType } from "react-icons";
-import { toast } from "sonner";
 
 const initialForm = {
-  date: new Date().toISOString().split("T")[0],
+  date: localDateInputValue(),
   item: "",
   quantity: "",
   unit: "",
@@ -55,7 +56,9 @@ export default function ExpenseForm() {
         // periodId omitted → server uses active period
       } as any).unwrap();
       toast.success(`Category created`);
-      setForm(initialForm);
+      // Reset the entry fields, but keep the selected date so backfilling
+      // consecutive entries does not snap back to today.
+      setForm({ ...initialForm, date: form.date });
     } catch (err: any) {
       setError(err?.data?.error || "Failed to add expense");
       toast.error(err?.data?.error || "Failed to create category");

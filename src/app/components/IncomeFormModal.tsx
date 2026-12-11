@@ -1,18 +1,19 @@
 // src/components/IncomeFormModal.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaTimes } from "react-icons/fa";
 import { toast } from "sonner";
+import { localDateInputValue, toDateInputValue } from "@/lib/date-input";
 import {
   useAddIncomeMutation,
-  useUpdateIncomeMutation,
   useGetPeriodsQuery,
+  useUpdateIncomeMutation,
 } from "@/lib/services/api";
 import type { IIncome } from "@/types";
 
 const initialForm = {
-  date: new Date().toISOString().split("T")[0],
+  date: localDateInputValue(),
   source: "",
   amount: "",
   note: "",
@@ -38,25 +39,45 @@ export default function IncomeFormModal({
   const activePeriod = periods?.find((p) => p.isActive);
   const isEditing = !!editingIncome;
 
-  // Prefill when editing or opening
+  // Prefill only on the closed→open transition. Re-running on every
+  // `activePeriod`/periods refetch would wipe in-progress input (incl. a
+  // manually picked past date) while the modal is open.
+  const wasOpenRef = useRef(false);
+  const activePeriodId = activePeriod?._id || "";
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) {
+      // Periods may load after opening: fill only an empty period, never
+      // touch the date or other in-progress fields.
+      if (activePeriodId) {
+        setForm((prev) =>
+          prev.periodId ? prev : { ...prev, periodId: activePeriodId },
+        );
+      }
+      return;
+    }
+    wasOpenRef.current = true;
     setError("");
     if (editingIncome) {
       setForm({
-        date: new Date(editingIncome.date).toISOString().split("T")[0],
+        date: toDateInputValue(editingIncome.date),
         source: editingIncome.source,
         amount: String(editingIncome.amount),
         note: editingIncome.note || "",
-        periodId: editingIncome.periodId || activePeriod?._id || "",
+        periodId: editingIncome.periodId || activePeriodId || "",
       });
     } else {
-      setForm({
+      // New entry: reset other fields, retain the previously selected date.
+      setForm((prev) => ({
         ...initialForm,
-        periodId: activePeriod?._id || "",
-      });
+        date: prev.date || localDateInputValue(),
+        periodId: activePeriodId || prev.periodId || "",
+      }));
     }
-  }, [open, editingIncome, activePeriod]);
+  }, [open, editingIncome, activePeriodId]);
 
   // Escape key + scroll lock
   useEffect(() => {

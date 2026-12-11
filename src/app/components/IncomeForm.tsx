@@ -3,10 +3,11 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { localDateInputValue } from "@/lib/date-input";
 import { useAddIncomeMutation, useGetPeriodsQuery } from "@/lib/services/api";
 
 const initialForm = {
-  date: new Date().toISOString().split("T")[0],
+  date: localDateInputValue(),
   source: "",
   amount: "",
   note: "",
@@ -49,7 +50,8 @@ export default function IncomeForm() {
         note: form.note.trim(),
         periodId: selectedPeriodId,
       } as any).unwrap();
-      setForm(initialForm);
+      // Keep the selected date for the next entry; reset only other fields.
+      setForm({ ...initialForm, date: form.date });
       toast.success("Income added");
     } catch (err: any) {
       const msg = err?.data?.error || "Failed to add income";
