@@ -12,6 +12,7 @@ export async function proxy(request: NextRequest) {
     "/dashboard",
     "/transactions",
     "/income",
+    "/savings",
     "/pending",
     "/business",
     "/categories",

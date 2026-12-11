@@ -14,6 +14,9 @@ import type {
   IProfit,
   IIncome,
   IMonthlyIncome,
+  ISavingsSummary,
+  ISavingsTransaction,
+  SavingsType,
 } from "@/types";
 import { IPeriodSummaryReport } from "../docx/period-report";
 
@@ -35,6 +38,7 @@ export const apiSlice = createApi({
     "Profit",
     "Income",
     "MonthlyIncome",
+    "Savings",
   ],
   endpoints: (builder) => ({
     getTransactions: builder.query<
@@ -368,6 +372,52 @@ export const apiSlice = createApi({
       }),
       providesTags: ["MonthlyIncome"],
     }),
+
+    // ==================== SAVINGS ====================
+    getSavings: builder.query<ISavingsSummary, void>({
+      query: () => "/savings",
+      providesTags: ["Savings"],
+    }),
+
+    addSavingsTransaction: builder.mutation<
+      ISavingsTransaction,
+      {
+        type: SavingsType;
+        title: string;
+        amount: number;
+        description?: string;
+        date: string;
+      }
+    >({
+      query: (body) => ({ url: "/savings", method: "POST", body }),
+      invalidatesTags: ["Savings"],
+    }),
+
+    updateSavingsTransaction: builder.mutation<
+      { success: boolean },
+      {
+        id: string;
+        body: Partial<{
+          type: SavingsType;
+          title: string;
+          amount: number;
+          description: string;
+          date: string;
+        }>;
+      }
+    >({
+      query: ({ id, body }) => ({
+        url: `/savings/${id}`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["Savings"],
+    }),
+
+    deleteSavingsTransaction: builder.mutation<{ success: boolean }, string>({
+      query: (id) => ({ url: `/savings/${id}`, method: "DELETE" }),
+      invalidatesTags: ["Savings"],
+    }),
   }),
 });
 
@@ -405,4 +455,8 @@ export const {
   useUpdateIncomeMutation,
   useDeleteIncomeMutation,
   useGetMonthlyIncomeQuery,
+  useGetSavingsQuery,
+  useAddSavingsTransactionMutation,
+  useUpdateSavingsTransactionMutation,
+  useDeleteSavingsTransactionMutation,
 } = apiSlice;

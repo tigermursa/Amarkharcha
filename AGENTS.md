@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Amar Kharcha — Agent Guide (read first, keep concise)
 
-Personal expense tracker built around **custom salary periods** (e.g. 28 Sep → 28 Oct), not calendar months. Expenses/incomes auto-attach to the user's single active period. Also: categories, pending dues, business investments/profits, DOCX period reports, public prayer-times page (`/namaz`).
+Personal expense tracker built around **custom salary periods** (e.g. 28 Sep → 28 Oct), not calendar months. Expenses/incomes auto-attach to the user's single active period. Also: categories, pending dues, business investments/profits, savings (saving/expense records, balance never negative), DOCX period reports, public prayer-times page (`/namaz`).
 
 **Details:** [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md) (architecture, DB, auth, components, known issues) · [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) (every route + endpoint) · [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) (findings, fixes, residuals). Read only the relevant section before a task.
 

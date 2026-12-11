@@ -20,6 +20,7 @@ import {
   FaBriefcase,
   FaMoneyBillWave,
   FaCog,
+  FaPiggyBank,
 } from "react-icons/fa";
 
 import type { IconType } from "react-icons";
@@ -28,6 +29,7 @@ const NAV_LINKS: { href: string; label: string; icon: IconType }[] = [
   { href: "/", label: "Home", icon: FaHome },
   { href: "/transactions", label: "Transactions", icon: FaListAlt },
   { href: "/income", label: "Income", icon: FaMoneyBillWave }, // 👈 নতুন লিংক
+  { href: "/savings", label: "Savings", icon: FaPiggyBank },
   { href: "/pending", label: "Pending", icon: FaHandHoldingUsd },
 
   { href: "/business", label: "Business", icon: FaBriefcase }, // 👈 নতুন লিংক

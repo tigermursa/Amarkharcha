@@ -131,6 +131,27 @@ export interface IIncome {
   updatedAt: Date;
 }
 
+export type SavingsType = "saving" | "expense";
+
+export interface ISavingsTransaction {
+  _id?: string | ObjectId;
+  userId: string;
+  type: SavingsType;
+  title: string;
+  amount: number;
+  description?: string;
+  date: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ISavingsSummary {
+  transactions: ISavingsTransaction[];
+  totalSavings: number;
+  totalSpent: number;
+  balance: number;
+}
+
 export interface IMonthlyIncome {
   month: string; // "2025-10"
   label: string; // "Oct 2025"

@@ -13,6 +13,7 @@ Conventions: **Auth** = Better Auth session cookie; every non-auth handler retur
 | `/dashboard` | `src/app/dashboard/page.tsx` | Stat cards, `DailyChart`, `CategoryPieChart`, `MonthlyIncomeTable`, period summary table (`CountUp`) | Protected (middleware + PeriodGate) |
 | `/transactions` | `src/app/transactions/page.tsx` | All expenses: search/filter/sort/pagination (20/page), `EditTransactionModal`, delete confirm | PeriodGate only (not middleware) |
 | `/income` | `src/app/income/page.tsx` | Monthly accordion (grouped by YYYY-MM from date parts, newest first, monthly totals, newest open by default), `IncomeFormModal` add/edit/delete | PeriodGate only |
+| `/savings` | `src/app/savings/page.tsx` | Savings dashboard: Total Savings/Total Spent/Available Balance cards, Add Saving + Add Expense (`SavingFormModal`), history list, edit/delete (confirm) | PeriodGate only |
 | `/settings` | `src/app/settings/page.tsx` | Appearance: accent palette presets + custom color picker + live preview; persists to localStorage (`amar-accent-color`), applied globally via `AccentThemeProvider` tokens (light/dark aware) | Auth (session check; middleware-protected) |
 | `/pending` | `src/app/pending/page.tsx` | Who-owes-whom two tabs with live totals, CRUD | PeriodGate only |
 | `/business` | `src/app/business/page.tsx` | Total Investment/Total Profit summary cards (from all businesses), investment list w/ profit totals, add/edit/delete (confirm+toast), Generate PDF (opens `/business/report` preview) | PeriodGate only |
@@ -60,6 +61,15 @@ Internal endpoints/shapes are library-generated — **unverified beyond client u
 | DELETE | `/api/periods/[id]` | in-use → `409` (with count); missing → `404` | `{success:true}` | delete; if was active, promote newest remaining by startDate | `useDeletePeriodMutation` |
 | PATCH | `/api/periods/[id]/active` | — missing → `404` | `{success:true}` | deactivate all → activate target (single-active invariant) | `useSetActivePeriodMutation` (PeriodSelector) |
 | GET | `/api/periods/[id]/summary` | — missing → `404` | `IPeriodSummaryReport{period,breakdown[],totalAmount,totalCount}` (category-wise, total desc) | aggregate transactions by categoryId | `useGetPeriodSummaryQuery` (declared) **and** raw `fetch` in `PeriodDocxButton` → DOCX |
+
+## Savings — `src/app/api/savings/route.ts` · `[id]/route.ts`
+
+| Method | URL | Body | Response | DB ops | Caller |
+|---|---|---|---|---|---|
+| GET | `/api/savings` | — sorted `date:-1, createdAt:-1` | `{transactions[], totalSavings, totalSpent, balance}` (totals summed from returned records) | find `{userId}` on `savings` | `useGetSavingsQuery` |
+| POST | `/api/savings` | `{type:"saving"\|"expense", title, amount>0, description?, date}` (`400` invalid); expense > current balance → `400 Insufficient savings balance` | `201` record | balance aggregates, insert | `useAddSavingsTransactionMutation` |
+| PUT | `/api/savings/[id]` | Partial `{type?,title?,amount>0,description?,date?}`; resulting balance must stay ≥0 (expense ≤ balance-without-this-record) else `400` | `{success:true}` / `404` | ownership fetch, balance check, `$set` | `useUpdateSavingsTransactionMutation` |
+| DELETE | `/api/savings/[id]` | deleting a `saving` that funds existing expenses (balance-without-it < 0) → `400` | `{success:true}` / `404` | balance check, delete `{_id,userId}` | `useDeleteSavingsTransactionMutation` |
 
 ## Incomes — `src/app/api/incomes/route.ts` · `[id]/route.ts`
 

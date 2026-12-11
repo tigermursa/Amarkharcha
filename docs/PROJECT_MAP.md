@@ -105,6 +105,7 @@ Default DB from `MONGODB_URI` connection string (db name **unverified** — take
 | `transactions` (expenses) | `userId, periodId:string\|null, periodName, date:Date, item, quantity:number\|null, unit:UnitType\|null, price:number, categoryId:string, categoryName, categoryIcon, note, createdAt, updatedAt` | Denormalized `categoryName/Icon`, `periodName` copied at write & kept in sync on category/period rename |
 | `categories` | `userId, name, icon:string(react-icons/fa name), isDefault:boolean, createdAt` | 18 seeded per user lazily on first `GET /api/categories` if none with `isDefault`. Defaults immutable; custom delete blocked if in use |
 | `incomes` | `userId, periodId, periodName, date, source, amount:number, note?, createdAt, updatedAt` | Same period resolution as transactions |
+| `savings` | `userId, type:"saving"\|"expense", title, amount:number>0, description, date:Date, createdAt, updatedAt` | Balance = savings − expenses, enforced ≥0 server-side on create/edit/delete; no period link |
 | `pendings` | `userId, type:"they_owe_me"\|"i_owe_them", name, amount, note?, createdAt, updatedAt` | Grouped+totaled in `GET` response |
 | `businesses` | `userId, name, personName, amount:number, investedDate:Date, createdAt, updatedAt` | Delete cascades to `profits` |
 | `profits` | `userId, businessId:string, month:"YYYY-MM", amount:number (may be negative), createdAt` | Read via `GET /api/businesses/[id]` and all-time `GET /api/reports/business-profits` (PDF report) |
