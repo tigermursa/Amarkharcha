@@ -9,7 +9,7 @@
 import { formatDateInputValue } from "./date-input";
 
 export interface IBusinessProfitReport {
-  profits: { month: string; company: string; amount: number }[];
+  profits: { _id?: string; month: string; company: string; amount: number }[];
   totalInvestment: number;
   totalProfit: number;
   generatedAt: string;

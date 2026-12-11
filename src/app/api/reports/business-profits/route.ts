@@ -33,6 +33,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       profits: profits.map((p) => ({
+        _id: p._id.toString(),
         month: p.month as string,
         company: companyById.get(p.businessId as string) || "Unknown business",
         amount: p.amount as number,
