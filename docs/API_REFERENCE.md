@@ -14,7 +14,7 @@ Conventions: **Auth** = Better Auth session cookie; every non-auth handler retur
 | `/transactions` | `src/app/transactions/page.tsx` | All expenses: search/filter/sort/pagination (20/page), `EditTransactionModal`, delete confirm | PeriodGate only (not middleware) |
 | `/income` | `src/app/income/page.tsx` | Income list/pagination, `IncomeFormModal` add/edit/delete | PeriodGate only |
 | `/pending` | `src/app/pending/page.tsx` | Who-owes-whom two tabs with live totals, CRUD | PeriodGate only |
-| `/business` | `src/app/business/page.tsx` | Investment list w/ profit totals, add/edit/delete | PeriodGate only |
+| `/business` | `src/app/business/page.tsx` | Total Investment/Total Profit summary cards (from all businesses), investment list w/ profit totals, add/edit/delete (confirm+toast), Generate PDF (all-time profit report via `BusinessPdfButton`) | PeriodGate only |
 | `/business/[id]` | `src/app/business/[id]/page.tsx` | Business detail: invested, total profit, return %, profit add/delete history | PeriodGate only |
 | `/categories` | `src/app/categories/page.tsx` | Default (read-only) + custom categories CRUD, icon picker (26 icons) | Protected (middleware + own `useSession`) |
 | `/periods` | `src/app/periods/page.tsx` | Period cards (name, month label, range, total+count from `GET /api/periods`), Periods/All Periods view toggle (All = table of every period w/ range, txn count, total + relative bar + grand total), CRUD, set active, `PeriodDocxButton` report export | PeriodGate only |
@@ -87,7 +87,7 @@ Internal endpoints/shapes are library-generated — **unverified beyond client u
 | PUT | `/api/pendings/[id]` | Partial `{name✓,amount>0,note,type✓}` | `{success:true}` / `404` | `$set` + `updatedAt` | `useUpdatePendingMutation` |
 | DELETE | `/api/pendings/[id]` | — | `{success:true}` / `404` | delete `{_id,userId}` | `useDeletePendingMutation` |
 
-## Businesses & Profits — `src/app/api/businesses/route.ts` · `[id]/route.ts` · `[id]/profits/route.ts` · `[id]/profits/[profitId]/route.ts`
+## Businesses & Profits — `src/app/api/businesses/route.ts` · `[id]/route.ts` · `[id]/profits/route.ts` · `[id]/profits/[profitId]/route.ts` · `reports/business-profits/route.ts`
 
 | Method | URL | Body | Response | DB ops | Caller |
 |---|---|---|---|---|---|
@@ -98,6 +98,7 @@ Internal endpoints/shapes are library-generated — **unverified beyond client u
 | DELETE | `/api/businesses/[id]` | — | `{success:true}` / `404` | delete business **+ cascade `deleteMany` profits** | `useDeleteBusinessMutation` |
 | POST | `/api/businesses/[id]/profits` | `{month:"YYYY-MM" (regex), amount≠0}` (`400`); business missing → `404` | `201` profit | insert `{userId,businessId:id,...}` | `useAddProfitMutation` |
 | DELETE | `/api/businesses/[id]/profits/[profitId]` | — | `{success:true}` / `404` | delete by profitId+userId (**business id param ignored**) | `useDeleteProfitMutation` |
+| GET | `/api/reports/business-profits` | — all-time, sorted `month:-1, createdAt:-1` | `{profits:[{month,company,amount}], totalInvestment, totalProfit, generatedAt}` | businesses name/amount + all profits joined by businessId; totals = sums of both collections | raw `fetch` in `BusinessPdfButton` → client PDF (`src/lib/generate-business-pdf.ts`) |
 
 ## Frontend service layer (`src/lib/services/api.ts`)
 

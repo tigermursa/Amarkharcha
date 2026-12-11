@@ -104,7 +104,7 @@ Default DB from `MONGODB_URI` connection string (db name **unverified** — take
 | `incomes` | `userId, periodId, periodName, date, source, amount:number, note?, createdAt, updatedAt` | Same period resolution as transactions |
 | `pendings` | `userId, type:"they_owe_me"\|"i_owe_them", name, amount, note?, createdAt, updatedAt` | Grouped+totaled in `GET` response |
 | `businesses` | `userId, name, personName, amount:number, investedDate:Date, createdAt, updatedAt` | Delete cascades to `profits` |
-| `profits` | `userId, businessId:string, month:"YYYY-MM", amount:number (may be negative), createdAt` | No GET endpoint — read via `GET /api/businesses/[id]` |
+| `profits` | `userId, businessId:string, month:"YYYY-MM", amount:number (may be negative), createdAt` | Read via `GET /api/businesses/[id]` and all-time `GET /api/reports/business-profits` (PDF report) |
 | Better Auth collections | adapter-managed (standard names `user/session/account/verification` — **unverified** in this codebase) | Session: 7-day expiry, refresh age 1 day (`src/lib/auth.ts`) |
 
 No soft-delete, no timestamps middleware, no migrations. `src/lib/db-indexes.ts:createIndexes()` (transactions `{userId,date}`, `{userId,categoryId}`, `{userId,type,date}` — `type` field doesn't exist on transactions; categories unique `{userId,name}`) is **never invoked** — indexes unverified in any live DB.

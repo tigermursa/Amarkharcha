@@ -8,32 +8,34 @@ import { toast } from "sonner";
 import {
   useGetBusinessesQuery,
   useAddBusinessMutation,
+  useUpdateBusinessMutation,
   useDeleteBusinessMutation,
 } from "@/lib/services/api";
+import type { IBusinessWithTotals } from "@/types";
 import {
   FaPlus,
   FaTrash,
+  FaEdit,
   FaBriefcase,
   FaArrowRight,
   FaCalendarAlt,
   FaUser,
 } from "react-icons/fa";
 import PeriodGate from "../components/PeriodGate";
+import BusinessPdfButton from "../components/BusinessPdfButton";
 import { useConfirm } from "../components/ConfirmDialog";
+import {
+  formatDateInputValue,
+  localDateInputValue,
+  toDateInputValue,
+} from "@/lib/date-input";
 
 const initialForm = {
   name: "",
   personName: "",
   amount: "",
-  investedDate: new Date().toISOString().split("T")[0],
+  investedDate: localDateInputValue(),
 };
-
-const formatDate = (d: string) =>
-  new Date(d).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 
 export default function BusinessPage() {
   return (
@@ -46,12 +48,36 @@ export default function BusinessPage() {
 function BusinessContent() {
   const { data: businesses, isFetching } = useGetBusinessesQuery();
   const [addBusiness, { isLoading: adding }] = useAddBusinessMutation();
+  const [updateBusiness, { isLoading: updating }] = useUpdateBusinessMutation();
   const [deleteBusiness] = useDeleteBusinessMutation();
   const confirmDialog = useConfirm();
 
   const [form, setForm] = useState(initialForm);
+  const [editing, setEditing] = useState<IBusinessWithTotals | null>(null);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const saving = adding || updating;
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditing(null);
+    setForm(initialForm);
+    setError("");
+  };
+
+  const openEdit = (e: React.MouseEvent, business: IBusinessWithTotals) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setEditing(business);
+    setForm({
+      name: business.name,
+      personName: business.personName,
+      amount: String(business.amount),
+      investedDate: toDateInputValue(business.investedDate),
+    });
+    setError("");
+    setShowForm(true);
+  };
 
   const totalInvested = businesses?.reduce((s, b) => s + b.amount, 0) || 0;
   const totalProfit = businesses?.reduce((s, b) => s + b.totalProfit, 0) || 0;
@@ -71,17 +97,29 @@ function BusinessContent() {
     }
 
     try {
-      await addBusiness({
-        name: form.name.trim(),
-        personName: form.personName.trim(),
-        amount: amt,
-        investedDate: form.investedDate,
-      }).unwrap();
-      toast.success(`Business "${form.name}" added`);
-      setForm(initialForm);
-      setShowForm(false);
+      if (editing) {
+        await updateBusiness({
+          id: editing._id as string,
+          name: form.name.trim(),
+          personName: form.personName.trim(),
+          amount: amt,
+          investedDate: form.investedDate,
+        }).unwrap();
+        toast.success(`Business "${form.name.trim()}" updated`);
+      } else {
+        await addBusiness({
+          name: form.name.trim(),
+          personName: form.personName.trim(),
+          amount: amt,
+          investedDate: form.investedDate,
+        }).unwrap();
+        toast.success(`Business "${form.name.trim()}" added`);
+      }
+      closeForm();
     } catch (err: any) {
-      const msg = err?.data?.error || "Failed to add business";
+      const msg =
+        err?.data?.error ||
+        (editing ? "Failed to update business" : "Failed to add business");
       setError(msg);
       toast.error(msg);
     }
@@ -98,6 +136,7 @@ function BusinessContent() {
       title: "Delete business?",
       message: `Delete "${name}" and all its profit entries? This cannot be undone.`,
       confirmText: "Delete",
+      variant: "danger",
     });
     if (!ok) return;
 
@@ -122,23 +161,33 @@ function BusinessContent() {
               Track investments and monthly profits
             </p>
           </div>
-          <button
-            onClick={() => {
-              setForm(initialForm);
-              setError("");
-              setShowForm((s) => !s);
-            }}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium text-sm hover:opacity-90 active:scale-[0.98] transition"
-          >
-            <FaPlus className="text-xs" />
-            New Business
-          </button>
+          <div className="flex gap-2">
+            <BusinessPdfButton />
+            <button
+              onClick={() => {
+                if (showForm) {
+                  closeForm();
+                } else {
+                  setEditing(null);
+                  setForm(initialForm);
+                  setError("");
+                  setShowForm(true);
+                }
+              }}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium text-sm hover:opacity-90 active:scale-[0.98] transition"
+            >
+              <FaPlus className="text-xs" />
+              New Business
+            </button>
+          </div>
         </div>
 
         {/* Summary */}
         <div className="grid grid-cols-2 gap-3">
           <div className="p-4 rounded-2xl bg-card border border-border">
-            <p className="text-xs text-muted-foreground mb-1">Total Invested</p>
+            <p className="text-xs text-muted-foreground mb-1">
+              Total Investment
+            </p>
             <p className="text-lg md:text-xl font-bold text-foreground">
               ৳{totalInvested.toLocaleString("en-US")}
             </p>
@@ -158,7 +207,7 @@ function BusinessContent() {
             className="p-4 md:p-5 rounded-2xl bg-card border border-border space-y-3"
           >
             <p className="text-sm font-semibold text-foreground">
-              Add new business
+              {editing ? "Edit business" : "Add new business"}
             </p>
 
             {error && (
@@ -206,18 +255,20 @@ function BusinessContent() {
             <div className="flex gap-2">
               <button
                 type="submit"
-                disabled={adding}
+                disabled={saving}
                 className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 active:scale-[0.98] transition disabled:opacity-50"
               >
-                {adding ? "Adding..." : "Add Business"}
+                {saving
+                  ? editing
+                    ? "Updating..."
+                    : "Adding..."
+                  : editing
+                    ? "Update Business"
+                    : "Add Business"}
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setShowForm(false);
-                  setForm(initialForm);
-                  setError("");
-                }}
+                onClick={closeForm}
                 className="px-4 py-2 rounded-lg border border-border bg-background text-foreground text-sm font-medium hover:bg-muted transition"
               >
                 Cancel
@@ -256,13 +307,22 @@ function BusinessContent() {
                       {b.personName}
                     </p>
                   </div>
-                  <button
-                    onClick={(e) => handleDelete(e, b._id as string, b.name)}
-                    title="Delete"
-                    className="p-2 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 active:scale-95 transition shrink-0"
-                  >
-                    <FaTrash className="text-xs" />
-                  </button>
+                  <div className="flex gap-1 shrink-0">
+                    <button
+                      onClick={(e) => openEdit(e, b)}
+                      title="Edit"
+                      className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 active:scale-95 transition"
+                    >
+                      <FaEdit className="text-xs" />
+                    </button>
+                    <button
+                      onClick={(e) => handleDelete(e, b._id as string, b.name)}
+                      title="Delete"
+                      className="p-2 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 active:scale-95 transition"
+                    >
+                      <FaTrash className="text-xs" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 py-3 border-t border-border">
@@ -287,7 +347,7 @@ function BusinessContent() {
                 <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
                   <span className="text-muted-foreground flex items-center gap-1.5">
                     <FaCalendarAlt className="text-[10px]" />
-                    {formatDate(String(b.investedDate))}
+                    {formatDateInputValue(String(b.investedDate))}
                   </span>
                   <span className="text-primary font-medium inline-flex items-center gap-1 group-hover:gap-2 transition-all">
                     View <FaArrowRight className="text-[10px]" />
