@@ -12,7 +12,8 @@ Conventions: **Auth** = Better Auth session cookie; every non-auth handler retur
 | `/onboarding` | `src/app/onboarding/page.tsx` | Create first period (default today→+1mo) → `/`; redirects to `/login` if no session, `/` if periods exist | Auth-only (self-checked; not in middleware/PeriodGate) |
 | `/dashboard` | `src/app/dashboard/page.tsx` | Stat cards, `DailyChart`, `CategoryPieChart`, `MonthlyIncomeTable`, period summary table (`CountUp`) | Protected (middleware + PeriodGate) |
 | `/transactions` | `src/app/transactions/page.tsx` | All expenses: search/filter/sort/pagination (20/page), `EditTransactionModal`, delete confirm | PeriodGate only (not middleware) |
-| `/income` | `src/app/income/page.tsx` | Income list/pagination, `IncomeFormModal` add/edit/delete | PeriodGate only |
+| `/income` | `src/app/income/page.tsx` | Monthly accordion (grouped by YYYY-MM from date parts, newest first, monthly totals, newest open by default), `IncomeFormModal` add/edit/delete | PeriodGate only |
+| `/settings` | `src/app/settings/page.tsx` | Appearance: accent palette presets + custom color picker + live preview; persists to localStorage (`amar-accent-color`), applied globally via `AccentThemeProvider` tokens (light/dark aware) | Auth (session check; middleware-protected) |
 | `/pending` | `src/app/pending/page.tsx` | Who-owes-whom two tabs with live totals, CRUD | PeriodGate only |
 | `/business` | `src/app/business/page.tsx` | Total Investment/Total Profit summary cards (from all businesses), investment list w/ profit totals, add/edit/delete (confirm+toast), Generate PDF (opens `/business/report` preview) | PeriodGate only |
 | `/business/[id]` | `src/app/business/[id]/page.tsx` | Business detail: invested, total profit, return %, profit add/delete history | PeriodGate only |

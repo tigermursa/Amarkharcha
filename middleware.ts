@@ -7,7 +7,13 @@ export async function middleware(request: NextRequest) {
   const sessionCookie = getSessionCookie(request);
 
   // প্রোটেক্টেড রুটের তালিকা
-  const protectedPaths = ["/", "/dashboard", "/expenses", "/categories"];
+  const protectedPaths = [
+    "/",
+    "/dashboard",
+    "/expenses",
+    "/categories",
+    "/settings",
+  ];
   const isProtected = protectedPaths.some(
     (path) =>
       request.nextUrl.pathname === path ||

@@ -10,6 +10,14 @@
   --color-muted: #4a6a4f;
   --color-primary: #2d6a4f; /* প্রাথমিক সবুজ */
   --color-primary-foreground: #ffffff;
+  --color-accent: #40916c;
+  --color-accent-foreground: #ffffff;
+  /* Gradient tokens — runtime-overridden from the selected accent color
+     (src/lib/theme-accent.ts); these are the no-JS/default values. */
+  --gradient-from: #2d6a4f;
+  --gradient-via: #33936a;
+  --gradient-to: #40916c;
+  --glow: hsl(152, 45%, 29%, 0.35);
 }
 
 /* ডার্ক মোডের ভ্যারিয়েবল */
@@ -22,11 +30,35 @@
   --color-muted: #8baa8f;
   --color-primary: #52b788;
   --color-primary-foreground: #0f1a12;
+  --color-accent: #74c69d;
+  --color-accent-foreground: #0f1a12;
+  --gradient-from: #52b788;
+  --gradient-via: #40916c;
+  --gradient-to: #74c69d;
+  --glow: hsl(145, 39%, 62%, 0.35);
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
 
 /* বডিতে ভ্যারিয়েবল অ্যাপ্লাই */
 body {
   background-color: var(--color-background);
+  /* Subtle accent-tinted gradient wash over the whole app; follows
+     --gradient-* tokens set by the accent theme provider. */
+  background-image:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--gradient-from) 10%, transparent),
+      transparent 48%
+    ),
+    linear-gradient(
+      320deg,
+      color-mix(in srgb, var(--gradient-to) 8%, transparent),
+      transparent 55%
+    );
+  background-attachment: fixed;
   color: var(--color-foreground);
   transition:
     background-color 0.3s,

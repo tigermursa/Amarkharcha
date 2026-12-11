@@ -35,7 +35,8 @@ src/
     transactions/ income/ pending/ business/[id]/ categories/ periods/ dashboard/ namaz/
     (testing)/                 # ⚠ route-group test page/layout — collides with / (see issues)
     components/                # see inventory below
-    providers/AppProviders.tsx # ThemeProvider > StoreProvider > ConfirmProvider + ToastProvider
+    providers/AppProviders.tsx # ThemeProvider > AccentThemeProvider > StoreProvider > ConfirmProvider + ToastProvider
+    settings/page.tsx          # /settings: accent color presets + custom picker (localStorage `amar-accent-color`)
     providers/StoreProvider.tsx
     providers.tsx              # ⚠ unused duplicate ThemeProvider wrapper
     api/                       # Route Handlers — full inventory in API_REFERENCE.md
@@ -57,6 +58,8 @@ Data Flow Architecture.png     # diagram image
 ## Frontend architecture & components
 
 All pages except `/namaz`, `/login`, `/register`, `/(testing)` are client components using RTK Query hooks. Root layout wraps everything in `AppProviders` (theme → Redux → confirm dialog → toast) + sticky `Navbar`.
+
+**Dynamic accent theme:** `src/lib/theme-accent.ts` expands one selected hex color into all design tokens (hex `--color-*` + HSL-channel vars `--primary`/`--card`/… used by charts, plus `--gradient-*`/`--glow`), tuned separately for light/dark. `AccentThemeProvider` applies them as inline `:root` vars and persists the choice in localStorage; `next-themes` still owns light/dark/system. Semantic red/green in a few spots (errors, income/profit amounts on some pages, pie-chart palette, prayer board) intentionally stays fixed; everything token-based (surfaces, nav, cards, borders, primary buttons, inputs, focus rings) follows the accent.
 
 | Component | Responsibility |
 |---|---|

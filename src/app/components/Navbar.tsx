@@ -19,6 +19,7 @@ import {
   FaHandHoldingUsd,
   FaBriefcase,
   FaMoneyBillWave,
+  FaCog,
 } from "react-icons/fa";
 
 import type { IconType } from "react-icons";
@@ -33,6 +34,7 @@ const NAV_LINKS: { href: string; label: string; icon: IconType }[] = [
   { href: "/categories", label: "Categories", icon: FaTags },
   { href: "/periods", label: "Periods", icon: FaCalendarAlt },
   { href: "/dashboard", label: "Dashboard", icon: FaChartBar },
+  { href: "/settings", label: "Settings", icon: FaCog },
 ];
 export default function Navbar() {
   const pathname = usePathname();
