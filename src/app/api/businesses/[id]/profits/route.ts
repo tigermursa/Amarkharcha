@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { invalidIdResponse, isValidObjectId } from "@/lib/api-security";
 
 // POST: add profit entry to a business
 export async function POST(
@@ -11,6 +12,7 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

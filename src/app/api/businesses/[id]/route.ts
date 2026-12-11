@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { invalidIdResponse, isValidObjectId } from "@/lib/api-security";
 
 // GET: one business with its profits
 export async function GET(
@@ -11,6 +12,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -57,6 +59,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -66,7 +69,7 @@ export async function PUT(
     const updates: any = { updatedAt: new Date() };
 
     if (name !== undefined) {
-      if (!name.trim()) {
+      if (typeof name !== "string" || !name.trim()) {
         return NextResponse.json(
           { error: "Name cannot be empty" },
           { status: 400 },
@@ -75,7 +78,7 @@ export async function PUT(
       updates.name = name.trim();
     }
     if (personName !== undefined) {
-      if (!personName.trim()) {
+      if (typeof personName !== "string" || !personName.trim()) {
         return NextResponse.json(
           { error: "Person name cannot be empty" },
           { status: 400 },
@@ -127,6 +130,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

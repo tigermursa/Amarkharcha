@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { invalidIdResponse, isValidObjectId } from "@/lib/api-security";
 
 // PUT: update a period
 export async function PUT(
@@ -11,6 +12,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
 
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
@@ -51,7 +53,7 @@ export async function PUT(
     await db
       .collection("periods")
       .updateOne(
-        { _id: new ObjectId(id) },
+        { _id: new ObjectId(id), userId: session.user.id },
         { $set: { name: name.trim(), startDate: start, endDate: end } },
       );
 
@@ -79,6 +81,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
 
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
@@ -111,7 +114,9 @@ export async function DELETE(
       );
     }
 
-    await db.collection("periods").deleteOne({ _id: new ObjectId(id) });
+    await db
+      .collection("periods")
+      .deleteOne({ _id: new ObjectId(id), userId: session.user.id });
 
     // If deleted one was active, make the newest remaining period active
     if (period.isActive) {

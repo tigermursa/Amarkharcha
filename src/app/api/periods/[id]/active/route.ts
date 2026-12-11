@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { invalidIdResponse, isValidObjectId } from "@/lib/api-security";
 
 // PATCH: mark this period as active
 export async function PATCH(
@@ -11,6 +12,7 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
 
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
@@ -36,7 +38,10 @@ export async function PATCH(
 
     await db
       .collection("periods")
-      .updateOne({ _id: new ObjectId(id) }, { $set: { isActive: true } });
+      .updateOne(
+        { _id: new ObjectId(id), userId },
+        { $set: { isActive: true } },
+      );
 
     return NextResponse.json({ success: true });
   } catch (error) {

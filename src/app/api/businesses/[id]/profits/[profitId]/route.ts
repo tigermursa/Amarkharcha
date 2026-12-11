@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { invalidIdResponse, isValidObjectId } from "@/lib/api-security";
 
 // DELETE: remove a profit entry
 export async function DELETE(
@@ -10,7 +11,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; profitId: string }> },
 ) {
   try {
-    const { profitId } = await params;
+    const { id, profitId } = await params;
+
+    if (!isValidObjectId(profitId)) return invalidIdResponse("profit id");
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -21,6 +24,7 @@ export async function DELETE(
 
     const result = await db.collection("profits").deleteOne({
       _id: new ObjectId(profitId),
+      businessId: id,
       userId: session.user.id,
     });
 

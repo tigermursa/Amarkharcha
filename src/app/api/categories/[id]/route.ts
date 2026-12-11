@@ -3,6 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import {
+  escapeRegExp,
+  invalidIdResponse,
+  isValidObjectId,
+} from "@/lib/api-security";
 
 // PUT: update a custom category
 export async function PUT(
@@ -11,6 +16,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
 
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
@@ -49,7 +55,7 @@ export async function PUT(
 
     const duplicate = await db.collection("categories").findOne({
       userId: session.user.id,
-      name: { $regex: `^${name}$`, $options: "i" },
+      name: { $regex: `^${escapeRegExp(name)}$`, $options: "i" },
       _id: { $ne: new ObjectId(id) },
     });
     if (duplicate) {
@@ -61,7 +67,10 @@ export async function PUT(
 
     await db
       .collection("categories")
-      .updateOne({ _id: new ObjectId(id) }, { $set: { name, icon } });
+      .updateOne(
+        { _id: new ObjectId(id), userId: session.user.id },
+        { $set: { name, icon } },
+      );
 
     await db
       .collection("transactions")
@@ -87,6 +96,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
 
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
@@ -129,7 +139,9 @@ export async function DELETE(
       );
     }
 
-    await db.collection("categories").deleteOne({ _id: new ObjectId(id) });
+    await db
+      .collection("categories")
+      .deleteOne({ _id: new ObjectId(id), userId: session.user.id });
 
     return NextResponse.json({ success: true });
   } catch (error) {

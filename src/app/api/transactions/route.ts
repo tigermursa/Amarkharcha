@@ -3,6 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import {
+  escapeRegExp,
+  invalidIdResponse,
+  isValidObjectId,
+  parseBoundedInt,
+} from "@/lib/api-security";
 
 // GET: list transactions with pagination, sort, search, and filters
 export async function GET(request: NextRequest) {
@@ -14,11 +20,8 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
 
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
-    const limit = Math.min(
-      100,
-      Math.max(1, parseInt(searchParams.get("limit") || "20")),
-    );
+    const page = parseBoundedInt(searchParams.get("page"), 1, 1, 10000);
+    const limit = parseBoundedInt(searchParams.get("limit"), 20, 1, 100);
     const sort = searchParams.get("sort") || "created_desc";
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
@@ -39,8 +42,8 @@ export async function GET(request: NextRequest) {
     // 👇 Item অথবা Note এর ভেতরে Search করা হবে
     if (search) {
       filter.$or = [
-        { item: { $regex: search, $options: "i" } },
-        { note: { $regex: search, $options: "i" } },
+        { item: { $regex: escapeRegExp(search), $options: "i" } },
+        { note: { $regex: escapeRegExp(search), $options: "i" } },
       ];
     }
 
@@ -123,6 +126,21 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    if (!isValidObjectId(categoryId)) return invalidIdResponse("categoryId");
+    if (periodId && !isValidObjectId(periodId))
+      return invalidIdResponse("periodId");
+    const amt = Number(price);
+    if (
+      typeof item !== "string" ||
+      !item.trim() ||
+      !Number.isFinite(amt) ||
+      amt <= 0
+    ) {
+      return NextResponse.json(
+        { error: "Price must be a positive number" },
+        { status: 400 },
+      );
+    }
 
     const client = await clientPromise;
     const db = client.db();
@@ -168,10 +186,10 @@ export async function POST(request: NextRequest) {
       periodId: resolvedPeriodId,
       periodName: resolvedPeriodName,
       date: new Date(date),
-      item,
+      item: item.trim(),
       quantity: quantity ?? null,
       unit: unit ?? null,
-      price,
+      price: amt,
       categoryId,
       categoryName: category?.name || "Unknown",
       categoryIcon: category?.icon || "FaEllipsisH",

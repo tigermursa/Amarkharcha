@@ -3,6 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import {
+  invalidIdResponse,
+  isValidObjectId,
+  parseBoundedInt,
+} from "@/lib/api-security";
 
 // GET: list incomes
 export async function GET(request: NextRequest) {
@@ -12,11 +17,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = new URL(request.url);
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
-    const limit = Math.min(
-      100,
-      Math.max(1, parseInt(searchParams.get("limit") || "20")),
-    );
+    const page = parseBoundedInt(searchParams.get("page"), 1, 1, 10000);
+    const limit = parseBoundedInt(searchParams.get("limit"), 20, 1, 100);
     const periodId = searchParams.get("periodId");
     const sort = searchParams.get("sort") || "created_desc";
 
@@ -83,6 +85,8 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    if (periodId && !isValidObjectId(periodId))
+      return invalidIdResponse("periodId");
     const amt = Number(amount);
     if (!Number.isFinite(amt) || amt <= 0) {
       return NextResponse.json(

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { invalidIdResponse, isValidObjectId } from "@/lib/api-security";
 
 // PUT: update a transaction
 export async function PUT(
@@ -11,6 +12,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
 
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
@@ -21,13 +23,22 @@ export async function PUT(
     const { date, item, quantity, unit, price, categoryId, note, periodId } =
       body;
 
-    if (!date || !item?.trim() || !price || !categoryId) {
+    if (
+      !date ||
+      typeof item !== "string" ||
+      !item.trim() ||
+      !price ||
+      !categoryId
+    ) {
       return NextResponse.json(
         { error: "Date, item, price and category are required" },
         { status: 400 },
       );
     }
 
+    if (!isValidObjectId(categoryId)) return invalidIdResponse("categoryId");
+    if (periodId && !isValidObjectId(periodId))
+      return invalidIdResponse("periodId");
     const amt = Number(price);
     if (!Number.isFinite(amt) || amt <= 0) {
       return NextResponse.json(
@@ -93,13 +104,16 @@ export async function PUT(
     const updates = {
       date: new Date(date),
       item: item.trim(),
-      quantity: quantity != null && quantity !== "" ? Number(quantity) : null,
+      quantity:
+        quantity != null && quantity !== "" && Number.isFinite(Number(quantity))
+          ? Number(quantity)
+          : null,
       unit: unit || null,
       price: amt,
       categoryId,
       categoryName: category.name,
       categoryIcon: category.icon,
-      note: (note || "").trim(),
+      note: typeof note === "string" ? note.trim() : "",
       periodId: resolvedPeriodId,
       periodName: resolvedPeriodName,
       updatedAt: new Date(),
@@ -129,6 +143,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
 
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {

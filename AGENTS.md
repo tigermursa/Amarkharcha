@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Personal expense tracker built around **custom salary periods** (e.g. 28 Sep → 28 Oct), not calendar months. Expenses/incomes auto-attach to the user's single active period. Also: categories, pending dues, business investments/profits, DOCX period reports, public prayer-times page (`/namaz`).
 
-**Details:** [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md) (architecture, DB, auth, components, known issues) · [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) (every route + endpoint). Read only the relevant section before a task.
+**Details:** [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md) (architecture, DB, auth, components, known issues) · [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) (every route + endpoint) · [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) (findings, fixes, residuals). Read only the relevant section before a task.
 
 ## Stack & commands
 
@@ -25,7 +25,7 @@ Personal expense tracker built around **custom salary periods** (e.g. 28 Sep →
 - `src/app/api/**` — self-contained Route Handlers (auth session check → Mongo → JSON). No controller/service layer.
 - `src/lib/services/api.ts` — **only** frontend API layer (RTK Query, `baseUrl:/api`, tag invalidation). Don't add `fetch` calls elsewhere (existing exceptions: auth client, `PeriodDocxButton`, `/namaz`).
 - `src/lib/mongodb.ts` (`clientPromise` singleton), `src/lib/auth.ts`/`auth-client.ts`, `src/types/index.ts`, `src/lib/default-categories.ts` (18 defaults auto-seeded on first categories GET).
-- `middleware.ts` guards only `/, /dashboard, /expenses, /categories`; real API protection is `auth.api.getSession()` → 401 in every handler + `userId` scoping. `PeriodGate` redirects no-session→`/login`, no-periods→`/onboarding`.
+- `src/proxy.ts` (Next 16 proxy convention — root `middleware.ts` is silently ignored) cookie-guards all app pages; real API protection is `auth.api.getSession()` → 401 in every handler + `userId` scoping. Shared input hardening: `src/lib/api-security.ts`. `PeriodGate` redirects no-session→`/login`, no-periods→`/onboarding`.
 
 ## Permanent rules
 
@@ -47,3 +47,11 @@ Personal expense tracker built around **custom salary periods** (e.g. 28 Sep →
 - `src/app/(testing)/` route group collides with `/`; `GET /api/reports/monthly` has no caller; `src/lib/db-indexes.ts` is never called; `src/app/providers.tsx` is unused (use `providers/AppProviders.tsx` via root layout).
 - Transactions/incomes/periods use denormalized names (`categoryName`, `periodName`) — renames must propagate, as existing PUT handlers do. Exactly zero-or-one active period per user.
 - No roles: ownership = `userId` filter everywhere. Never expose secrets in docs/code.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

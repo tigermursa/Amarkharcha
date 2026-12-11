@@ -24,7 +24,7 @@ Detailed routes/APIs: [`API_REFERENCE.md`](./API_REFERENCE.md). Short rules: [`.
 ## Folder structure
 
 ```
-middleware.ts                  # cookie-presence route guard (see Known issues)
+src/proxy.ts                   # cookie-presence route guard (Next 16 proxy convention; was root middleware.ts)
 next.config.ts                 # empty config
 src/
   app/
@@ -117,10 +117,10 @@ No soft-delete, no timestamps middleware, no migrations. `src/lib/db-indexes.ts:
 - **Flow**: `register` → `authClient.signUp.email({name,email,password,callbackURL:"/"})`; `login` → `signIn.email(...)`; both → `/`. Password 8–128 chars (Better Auth config + form `minLength`). Logout: `signOut()` in Navbar → `/login`. Session cookie via `nextCookies()` plugin prevents manual cookie setting.
 - **No roles/permissions** — any authenticated user owns only their `userId`-scoped data. There is no admin.
 - **Route protection is 3-layered & incomplete**:
-  1. `middleware.ts`: `getSessionCookie` (presence only, no server validation) guards `/`, `/dashboard`, `/expenses` (nonexistent route), `/categories`; redirects logged-in users away from `/login|/register`. Matcher excludes `/api`.
+  1. `src/proxy.ts`: `getSessionCookie` (presence only, no server validation) guards all app pages (`/`, `/dashboard`, `/transactions`, `/income`, `/pending`, `/business`, `/categories`, `/periods`, `/settings`, `/onboarding`); redirects logged-in users away from `/login|/register`. Matcher excludes `/api`.
   2. `PeriodGate` (component) on most pages → login/onboarding redirects.
   3. Every API handler (except auth) validates `auth.api.getSession()` → `401`. This is the real boundary.
-  - ⚠ `/transactions /income /pending /business /periods /onboarding /namaz` are **not** in middleware list (most are saved by PeriodGate/onboarding's own session check; `/namaz` is fully public; `/categories` relies on middleware + its own `useSession`).
+  - `/namaz` is intentionally public. The proxy is defense-in-depth only; API session checks are authoritative. See `docs/SECURITY_AUDIT.md`.
 
 ## Integrations & env vars
 

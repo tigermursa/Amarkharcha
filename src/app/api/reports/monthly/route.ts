@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
+import { parseBoundedInt } from "@/lib/api-security";
 
 const MONTH_LABELS = [
   "Jan",
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const months = parseInt(searchParams.get("months") || "12");
+    const months = parseBoundedInt(searchParams.get("months"), 12, 1, 60);
 
     const client = await clientPromise;
     const db = client.db();

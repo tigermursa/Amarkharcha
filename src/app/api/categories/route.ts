@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { DEFAULT_CATEGORIES } from "@/lib/default-categories";
+import { escapeRegExp } from "@/lib/api-security";
 
 // GET: user's categories (auto-seed defaults if missing)
 export async function GET(request: NextRequest) {
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
 
     const existing = await db.collection("categories").findOne({
       userId: session.user.id,
-      name: { $regex: `^${name}$`, $options: "i" },
+      name: { $regex: `^${escapeRegExp(name)}$`, $options: "i" },
     });
 
     if (existing) {

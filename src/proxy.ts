@@ -1,18 +1,23 @@
-// middleware.ts
+// proxy.ts (formerly middleware.ts; renamed per Next 16 proxy convention)
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const sessionCookie = getSessionCookie(request);
 
   // প্রোটেক্টেড রুটের তালিকা
   const protectedPaths = [
     "/",
     "/dashboard",
-    "/expenses",
+    "/transactions",
+    "/income",
+    "/pending",
+    "/business",
     "/categories",
+    "/periods",
     "/settings",
+    "/onboarding",
   ];
   const isProtected = protectedPaths.some(
     (path) =>

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { invalidIdResponse, isValidObjectId } from "@/lib/api-security";
 
 export async function PUT(
   request: NextRequest,
@@ -10,6 +11,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session)
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -19,7 +21,7 @@ export async function PUT(
 
     if (date) updates.date = new Date(date);
     if (source !== undefined) {
-      if (!source.trim())
+      if (typeof source !== "string" || !source.trim())
         return NextResponse.json(
           { error: "Source cannot be empty" },
           { status: 400 },
@@ -35,12 +37,15 @@ export async function PUT(
         );
       updates.amount = amt;
     }
-    if (note !== undefined) updates.note = note.trim();
+    if (note !== undefined)
+      updates.note = typeof note === "string" ? note.trim() : "";
 
     const client = await clientPromise;
     const db = client.db();
     const userId = session.user.id;
 
+    if (periodId && !isValidObjectId(periodId))
+      return invalidIdResponse("periodId");
     if (periodId) {
       const p = await db
         .collection("periods")
@@ -75,6 +80,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    if (!isValidObjectId(id)) return invalidIdResponse();
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session)
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

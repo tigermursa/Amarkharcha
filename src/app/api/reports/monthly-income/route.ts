@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import clientPromise from "@/lib/mongodb";
+import { parseBoundedInt } from "@/lib/api-security";
 
 const MONTHS = [
   "Jan",
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = new URL(request.url);
-    const months = parseInt(searchParams.get("months") || "12");
+    const months = parseBoundedInt(searchParams.get("months"), 12, 1, 60);
 
     const now = new Date();
     const startDate = new Date(
