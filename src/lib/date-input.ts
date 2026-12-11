@@ -18,3 +18,62 @@ export function toDateInputValue(value: string | Date): string {
   if (typeof value === "string") return value.slice(0, 10);
   return localDateInputValue(value);
 }
+
+const MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const MONTHS_LONG = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+function parseDateParts(value: string | Date) {
+  const input = toDateInputValue(value);
+  const [year, month, day] = input.split("-").map(Number);
+  return { year, month, day };
+}
+
+// "28 Sep 2026" — built from the YYYY-MM-DD parts directly, so the result
+// never shifts a day across timezones (unlike Date + toLocaleDateString).
+export function formatDateInputValue(value: string | Date): string {
+  const { year, month, day } = parseDateParts(value);
+  if (!month) return toDateInputValue(value);
+  return `${String(day).padStart(2, "0")} ${MONTHS_SHORT[month - 1]} ${year}`;
+}
+
+// "October 2026" for a single-month range, "Sep – Oct 2026" across months
+// in one year, "Dec 2026 – Jan 2027" across years.
+export function monthYearLabel(
+  start: string | Date,
+  end: string | Date,
+): string {
+  const s = parseDateParts(start);
+  const e = parseDateParts(end);
+  if (!s.month || !e.month) return "";
+  if (s.year === e.year && s.month === e.month)
+    return `${MONTHS_LONG[s.month - 1]} ${s.year}`;
+  if (s.year === e.year)
+    return `${MONTHS_SHORT[s.month - 1]} – ${MONTHS_SHORT[e.month - 1]} ${s.year}`;
+  return `${MONTHS_SHORT[s.month - 1]} ${s.year} – ${MONTHS_SHORT[e.month - 1]} ${e.year}`;
+}

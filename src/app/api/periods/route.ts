@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const periods = await db
       .collection("periods")
       .find({ userId })
-      .sort({ startDate: -1 })
+      .sort({ startDate: -1, endDate: -1 })
       .toArray();
 
     // Aggregate totals per period in one pass

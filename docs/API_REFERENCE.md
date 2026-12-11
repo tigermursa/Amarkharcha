@@ -17,7 +17,7 @@ Conventions: **Auth** = Better Auth session cookie; every non-auth handler retur
 | `/business` | `src/app/business/page.tsx` | Investment list w/ profit totals, add/edit/delete | PeriodGate only |
 | `/business/[id]` | `src/app/business/[id]/page.tsx` | Business detail: invested, total profit, return %, profit add/delete history | PeriodGate only |
 | `/categories` | `src/app/categories/page.tsx` | Default (read-only) + custom categories CRUD, icon picker (26 icons) | Protected (middleware + own `useSession`) |
-| `/periods` | `src/app/periods/page.tsx` | Period CRUD, set active, `PeriodDocxButton` report export | PeriodGate only |
+| `/periods` | `src/app/periods/page.tsx` | Period cards (name, month label, range, total+count from `GET /api/periods`), Periods/All Periods view toggle (All = table of every period w/ range, txn count, total + relative bar + grand total), CRUD, set active, `PeriodDocxButton` report export | PeriodGate only |
 | `/namaz` | `src/app/namaz/page.tsx` | PrayerBoard for Dhaka; server-fetches Aladhan API (`revalidate 3600`) | **Public** |
 | `/` ⚠ duplicate | `src/app/(testing)/page.tsx` + `layout.tsx` | Route-group test page — **conflicts with `/`** | Unverified/unreachable |
 
@@ -52,7 +52,7 @@ Internal endpoints/shapes are library-generated — **unverified beyond client u
 
 | Method | URL | Body / notes | Response | DB ops | Caller |
 |---|---|---|---|---|---|
-| GET | `/api/periods` | — sorted `startDate:-1` | `IPeriodSummary[]{_id,name,startDate,endDate,isActive,total,count}` | periods + aggregate txn totals per periodId | `useGetPeriodsQuery` (PeriodGate, Navbar selector, many pages) |
+| GET | `/api/periods` | — sorted `startDate:-1, endDate:-1` (newest first; page re-sorts same way) | `IPeriodSummary[]{_id,name,startDate,endDate,isActive,total,count}` | periods + aggregate txn totals per periodId | `useGetPeriodsQuery` (PeriodGate, Navbar selector, many pages) |
 | POST | `/api/periods` | `{name, startDate, endDate, setActive?}` required; `end<start` → `400`. First period always active; `setActive:true` deactivates others | `201 {...period,total:0,count:0}` | optionally deactivate-all, insert | `useCreatePeriodMutation` (onboarding, periods page) |
 | PUT | `/api/periods/[id]` | `{name,startDate,endDate}` required; `end<start` → `400`; missing → `404` | `{success:true}` | update + propagate `periodName` to transactions | `useUpdatePeriodMutation` |
 | DELETE | `/api/periods/[id]` | in-use → `409` (with count); missing → `404` | `{success:true}` | delete; if was active, promote newest remaining by startDate | `useDeletePeriodMutation` |
